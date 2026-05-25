@@ -1,117 +1,51 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Real Browser Notification</title>
+const notifyBtn = document.getElementById('notifyBtn');
 
-    <style>
+// Check if service workers and push messaging is supported
+if ('serviceWorker' in navigator && 'PushManager' in window) {
+    console.log('Service Worker and Push is supported');
 
-        *{
-            margin:0;
-            padding:0;
-            box-sizing:border-box;
-            font-family:Arial, sans-serif;
-        }
+    // Register the service worker
+    navigator.serviceWorker.register('sw.js')
+    .then(function(swReg) {
+        console.log('Service Worker is registered', swReg);
 
-        body{
-            height:100vh;
-            display:flex;
-            justify-content:center;
-            align-items:center;
-            background:#f1f1f1;
-        }
-
-        .box{
-            text-align:center;
-        }
-
-        h1{
-            margin-bottom:20px;
-            color:#333;
-        }
-
-        button{
-            padding:15px 35px;
-            border:none;
-            border-radius:10px;
-            background:#007bff;
-            color:white;
-            font-size:18px;
-            cursor:pointer;
-            transition:0.3s;
-        }
-
-        button:hover{
-            background:#0056b3;
-        }
-
-    </style>
-</head>
-
-<body>
-
-    <div class="box">
-        <h1>Browser Notification Demo 🔔</h1>
-
-        <button onclick="sendNotification()">
-            Send Notification
-        </button>
-    </div>
-
-<script>
-
-async function sendNotification(){
-
-    // Browser support check
-    if(!("Notification" in window)){
-        alert("This browser does not support notifications");
-        return;
-    }
-
-    // Permission check
-    if(Notification.permission !== "granted"){
-
-        const permission = await Notification.requestPermission();
-
-        if(permission !== "granted"){
-            alert("Notification permission denied");
-            return;
-        }
-    }
-
-    // Create notification
-    const notification = new Notification("Hello Boss 🔔", {
-
-        body: "Notification working successfully!",
-
-        icon: "https://cdn-icons-png.flaticon.com/512/1827/1827392.png",
-
-        badge: "https://cdn-icons-png.flaticon.com/512/1827/1827392.png",
-
-        vibrate: [200, 100, 200],
-
-        tag: "demo-notification"
-
+        notifyBtn.addEventListener('click', () => {
+            requestNotificationPermission();
+        });
+    })
+    .catch(function(error) {
+        console.error('Service Worker Error', error);
     });
-
-    // Notification click event
-    notification.onclick = function(){
-
-        window.focus();
-
-        window.open("https://google.com", "_blank");
-
-    };
-
-    // Auto close after 5 sec
-    setTimeout(() => {
-        notification.close();
-    }, 5000);
-
+} else {
+    console.warn('Push messaging is not supported');
+    notifyBtn.textContent = 'Push Not Supported';
+    notifyBtn.disabled = true;
 }
 
-</script>
+function requestNotificationPermission() {
+    Notification.requestPermission().then(function(permission) {
+        if (permission === 'granted') {
+            console.log('Notification permission granted.');
+            sendTestNotification();
+        } else {
+            console.warn('Notification permission denied.');
+            alert('You have blocked notifications. Please enable them in your browser settings to receive updates.');
+        }
+    });
+}
 
-</body>
-</html>
+function sendTestNotification() {
+    const statusMsg = document.getElementById('statusMsg');
+    if (statusMsg) statusMsg.style.display = 'block';
+
+    navigator.serviceWorker.ready.then(registration => {
+        registration.showNotification('Hello from Web App! (SW)', {
+            body: 'This is a service worker test notification.',
+            icon: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0MCIgZmlsbD0icmVkIi8+PC9zdmc+'
+        }).then(() => {
+            console.log('SW notification fired successfully.');
+        }).catch((err) => {
+            console.error('SW notification failed:', err);
+        });
+    });
+}
